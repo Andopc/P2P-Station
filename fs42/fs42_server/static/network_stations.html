@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Stations – P2P Station</title>
+    <link rel="stylesheet" href="https://unpkg.com/purecss@3.0.0/build/pure-min.css">
+    <link rel="stylesheet" href="https://unpkg.com/purecss@3.0.0/build/grids-responsive-min.css">
+    <link rel="stylesheet" id="theme-css" href="/static/themes/default.css">
+    <style>
+        body { padding: 1em; }
+        .section { margin-bottom: 2em; }
+        .watch-btn { font-size: 0.85em; }
+    </style>
+</head>
+<body>
+    <script src="/static/common.js"></script>
+    <h1>📡 Network Stations</h1>
+    <p>Discover, subscribe to, and watch P2P network stations.</p>
+
+    <!-- Subscriptions -->
+    <div class="section">
+        <h2>My Subscriptions</h2>
+        <div id="subscriptions-list"><p>Loading...</p></div>
+        <h3 style="margin-top:1.5em;">Add Subscription</h3>
+        <form id="add-sub-form" class="pure-form pure-form-stacked" style="max-width:500px;">
+            <fieldset>
+                <label>Station ID <input type="text" id="sub-station-id" placeholder="e.g. my-station" required class="pure-input-1"></label>
+                <label>API Base URL <input type="url" id="sub-api-url" placeholder="http://localhost:4242/mock-remote/my-station" required class="pure-input-1"></label>
+                <button type="submit" class="pure-button pure-button-primary" style="margin-top:0.5em;">Subscribe</button>
+            </fieldset>
+        </form>
+        <div id="sub-msg" style="margin-top:0.5em;"></div>
+    </div>
+
+    <!-- Directory -->
+    <div class="section">
+        <h2>Station Directory</h2>
+        <div id="directory-list"><p>Loading...</p></div>
+        <h3 style="margin-top:1.5em;">Add to Directory</h3>
+        <form id="add-dir-form" class="pure-form pure-form-stacked" style="max-width:500px;">
+            <fieldset>
+                <label>Name <input type="text" id="dir-name" placeholder="My Network Station" required class="pure-input-1"></label>
+                <label>Description <input type="text" id="dir-desc" placeholder="Optional description" class="pure-input-1"></label>
+                <label>API Base URL <input type="url" id="dir-api-url" placeholder="http://..." required class="pure-input-1"></label>
+                <label>Owner ID <input type="text" id="dir-owner" placeholder="your-username" class="pure-input-1"></label>
+                <button type="submit" class="pure-button pure-button-primary" style="margin-top:0.5em;">Add to Directory</button>
+            </fieldset>
+        </form>
+        <div id="dir-msg" style="margin-top:0.5em;"></div>
+    </div>
+
+    <script>
+    if (window.fs42Common) window.fs42Common.initTheme();
+
+    async function loadSubscriptions() {
+        try {
+            const resp = await fetch('/network/subscriptions');
+            const subs = await resp.json();
+            if (!subs.length) {
+                document.getElementById('subscriptions-list').innerHTML = '<p>No subscriptions yet.</p>';
+                return;
+            }
+            let html = '<table class="pure-table pure-table-horizontal" style="width:100%"><thead><tr><th>Station ID</th><th>API URL</th><th>Enabled</th><th>Actions</th></tr></thead><tbody>';
+            for (const s of subs) {
+                html += `<tr>
+                    <td>${s.station_id}</td>
+                    <td style="font-size:0.8em">${s.api_base_url}</td>
+                    <td>${s.enabled ? '✅' : '❌'}</td>
+                    <td>
+                        <a href="/watch/network/${s.station_id}" class="pure-button watch-btn">▶ Watch</a>
+                        <button class="pure-button" style="background:#700;color:#fff;font-size:0.8em;margin-left:4px;" onclick="deleteSub('${s.station_id}')">✕ Remove</button>
+                    </td>
+                </tr>`;
+            }
+            html += '</tbody></table>';
+            document.getElementById('subscriptions-list').innerHTML = html;
+        } catch(e) {
+            document.getElementById('subscriptions-list').innerHTML = '<p style="color:red">Error loading subscriptions.</p>';
+        }
+    }
+
+    async function loadDirectory() {
+        try {
+            const resp = await fetch('/network/stations');
+            const entries = await resp.json();
+            if (!entries.length) {
+                document.getElementById('directory-list').innerHTML = '<p>No stations in directory yet.</p>';
+                return;
+            }
+            let html = '<table class="pure-table pure-table-horizontal" style="width:100%"><thead><tr><th>Name</th><th>Description</th><th>API URL</th><th>Owner</th></tr></thead><tbody>';
+            for (const e of entries) {
+                html += `<tr>
+                    <td><strong>${e.name}</strong></td>
+                    <td>${e.description || ''}</td>
+                    <td style="font-size:0.8em">${e.api_base_url}</td>
+                    <td>${e.owner_id}</td>
+                </tr>`;
+            }
+            html += '</tbody></table>';
+            document.getElementById('directory-list').innerHTML = html;
+        } catch(e) {
+            document.getElementById('directory-list').innerHTML = '<p style="color:red">Error loading directory.</p>';
+        }
+    }
+
+    async function deleteSub(stationId) {
+        if (!confirm('Remove subscription for ' + stationId + '?')) return;
+        await fetch('/network/subscriptions/' + stationId, {method: 'DELETE'});
+        loadSubscriptions();
+    }
+
+    document.getElementById('add-sub-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const msg = document.getElementById('sub-msg');
+        try {
+            const resp = await fetch('/network/subscriptions', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    station_id: document.getElementById('sub-station-id').value,
+                    api_base_url: document.getElementById('sub-api-url').value,
+                })
+            });
+            if (resp.ok) {
+                msg.textContent = '✅ Subscribed!';
+                msg.style.color = '#0a0';
+                this.reset();
+                loadSubscriptions();
+            } else {
+                const err = await resp.json();
+                msg.textContent = '❌ Error: ' + (err.detail || resp.status);
+                msg.style.color = '#a00';
+            }
+        } catch(ex) {
+            msg.textContent = '❌ Network error: ' + ex.message;
+            msg.style.color = '#a00';
+        }
+    });
+
+    document.getElementById('add-dir-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const msg = document.getElementById('dir-msg');
+        try {
+            const resp = await fetch('/network/stations', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    name: document.getElementById('dir-name').value,
+                    description: document.getElementById('dir-desc').value,
+                    api_base_url: document.getElementById('dir-api-url').value,
+                    owner_id: document.getElementById('dir-owner').value || 'local',
+                })
+            });
+            if (resp.ok) {
+                msg.textContent = '✅ Added to directory!';
+                msg.style.color = '#0a0';
+                this.reset();
+                loadDirectory();
+            } else {
+                const err = await resp.json();
+                msg.textContent = '❌ Error: ' + (err.detail || resp.status);
+                msg.style.color = '#a00';
+            }
+        } catch(ex) {
+            msg.textContent = '❌ Network error: ' + ex.message;
+            msg.style.color = '#a00';
+        }
+    });
+
+    loadSubscriptions();
+    loadDirectory();
+    </script>
+</body>
+</html>
