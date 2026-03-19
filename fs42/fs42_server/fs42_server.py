@@ -27,6 +27,14 @@ async def root():
 async def remote():
     return FileResponse("fs42/fs42_server/static/remote.html")
 
+@fapi.get("/watch/network/{station_id}")
+async def watch_network_station(station_id: str):
+    return FileResponse("fs42/fs42_server/static/watch_network.html")
+
+@fapi.get("/network-stations")
+async def network_stations_page():
+    return FileResponse("fs42/fs42_server/static/network_stations.html")
+
 @fapi.get('/favicon.ico', include_in_schema=False)
 async def favicon():
     return FileResponse("fs42/fs42_server/static/favicon.ico")

@@ -8,6 +8,8 @@ from .themes import router as themes_router
 from .stations import router as stations_router
 from .ppv import router as ppv_router
 from .media import router as media_router
+from .network import router as network_router
+from .mock_remote import router as mock_remote_router
 
 # Create a list of all routers to be included
 routers = [
@@ -20,4 +22,6 @@ routers = [
     stations_router,
     ppv_router,
     media_router,
+    network_router,
+    mock_remote_router,
 ]
