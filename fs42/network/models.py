@@ -4,7 +4,6 @@ All data is stored in confs/network_stations.json (created on first write).
 """
 import json
 import os
-import uuid
 from datetime import datetime, timezone
 from dataclasses import dataclass, field, asdict
 from typing import Optional, List

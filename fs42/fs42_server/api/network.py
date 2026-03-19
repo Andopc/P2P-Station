@@ -1,8 +1,9 @@
 """
 Network Stations API – local control plane for P2P/network station subscriptions.
 """
+import uuid
 from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel, HttpUrl
+from pydantic import BaseModel
 from typing import List, Optional
 import httpx
 from datetime import datetime, timezone
@@ -71,7 +72,6 @@ async def list_network_stations():
 @router.post("/stations", response_model=DirectoryEntryOut, status_code=status.HTTP_201_CREATED)
 async def create_network_station(body: DirectoryEntryIn):
     """Register a new network station in the local directory."""
-    import uuid
     station_id = body.station_id or str(uuid.uuid4())
     if NetworkStationStore.get_directory_entry(station_id):
         raise HTTPException(status_code=409, detail=f"Station '{station_id}' already exists in directory.")
